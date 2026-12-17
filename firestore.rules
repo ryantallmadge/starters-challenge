@@ -29,9 +29,9 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Available slates -- authenticated read, server-only write
+    // Guests may preview open contests. All writes stay server-only.
     match /AVAILABLE_SLATES/{slateId} {
-      allow read: if request.auth != null;
+      allow read: if request.auth != null || resource.data.status == 'open';
       allow write: if false;
     }
 

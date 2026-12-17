@@ -5,6 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Fonts, FontSizes } from '../../../src/theme';
 import { useAuthStore } from '../../../src/stores/authStore';
 
+const tabInactive = '#536580';
+const tabActive = '#064AC6';
+
 const tabIcons = {
   profile: {
     selected: require('../../../assets/images/tab-icons/profileSelected.png'),
@@ -20,7 +23,7 @@ function CoinTabIcon({ focused }: { focused: boolean }) {
       <MaterialIcons
         name="toll"
         size={26}
-        color={focused ? '#FFD700' : Colors.neutralMid}
+        color={focused ? tabActive : tabInactive}
       />
       <View style={[styles.coinBadge, focused && styles.coinBadgeFocused]}>
         <Text style={[styles.coinBadgeText, focused && styles.coinBadgeTextFocused]}>
@@ -32,6 +35,7 @@ function CoinTabIcon({ focused }: { focused: boolean }) {
 }
 
 export default function TabsLayout() {
+  const signedIn = useAuthStore((s) => !!s.user);
   const insets = useSafeAreaInsets();
   const bottomOffset = Math.max(insets.bottom, 12);
 
@@ -39,12 +43,12 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: [
+        tabBarStyle: !signedIn ? { display: 'none' } : [
           styles.tabBar,
           { bottom: bottomOffset },
         ],
-        tabBarActiveTintColor: Colors.primaryBlueLink,
-        tabBarInactiveTintColor: Colors.neutralMid,
+        tabBarActiveTintColor: tabActive,
+        tabBarInactiveTintColor: tabInactive,
         tabBarLabelStyle: styles.tabLabel,
         tabBarItemStyle: styles.tabBarItem,
       }}
@@ -58,26 +62,28 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="coins"
-        options={{
-          title: 'Coins',
-          tabBarIcon: ({ focused }) => <CoinTabIcon focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="leaderboard"
-        options={{ href: null }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ focused }) => (
-            <Image source={focused ? tabIcons.profile.selected : tabIcons.profile.unselected} />
-          ),
-        }}
-      />
+      <Tabs.Protected guard={signedIn}>
+        <Tabs.Screen
+          name="coins"
+          options={{
+            title: 'Coins',
+            tabBarIcon: ({ focused }) => <CoinTabIcon focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="leaderboard"
+          options={{ href: null }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: 'Profile',
+            tabBarIcon: ({ focused }) => (
+              <Image source={focused ? tabIcons.profile.selected : tabIcons.profile.unselected} tintColor={focused ? tabActive : tabInactive} />
+            ),
+          }}
+        />
+      </Tabs.Protected>
     </Tabs>
   );
 }
@@ -87,7 +93,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     marginHorizontal: 40,
     height: 68,
-    backgroundColor: 'rgba(255,255,255,0.95)',
+    backgroundColor: Colors.white,
     borderRadius: 22,
     borderTopWidth: 0,
     shadowColor: '#000',
@@ -117,7 +123,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -2,
     right: -22,
-    backgroundColor: Colors.neutralTabUnselected,
+    backgroundColor: tabInactive,
     borderRadius: 9,
     paddingHorizontal: 6,
     paddingVertical: 2,

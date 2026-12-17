@@ -6,6 +6,8 @@ import type { AvailableSlate } from '../types';
 interface SlateState {
   slates: AvailableSlate[];
   loading: boolean;
+  error: boolean;
+  pendingSlateId: string | null;
   setupSlateListener: () => () => void;
 }
 
@@ -40,8 +42,11 @@ export const useSlateStore = create<SlateState>((set, get) => {
   return {
     slates: [],
     loading: true,
+    error: false,
+    pendingSlateId: null,
 
     setupSlateListener: () => {
+      set({ loading: true, error: false });
       const q = query(
         collection(firestore, 'AVAILABLE_SLATES'),
         where('status', '==', 'open')
@@ -59,6 +64,8 @@ export const useSlateStore = create<SlateState>((set, get) => {
         );
         set({ slates, loading: false });
         scheduleNextExpiry();
+      }, () => {
+        set({ slates: [], loading: false, error: true });
       });
 
       return () => {

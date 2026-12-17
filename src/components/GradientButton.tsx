@@ -1,42 +1,37 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, ActivityIndicator, ViewStyle } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Fonts, FontSizes } from '../theme';
 
 interface GradientButtonProps {
   label: string;
   onPress: () => void;
-  colors: readonly [string, string];
+  secondary?: boolean;
   disabled?: boolean;
   loading?: boolean;
-  style?: ViewStyle;
 }
 
 export default function GradientButton({
-  label,
-  onPress,
-  colors,
-  disabled = false,
-  loading = false,
-  style,
+  label, onPress, secondary, disabled = false, loading = false,
 }: GradientButtonProps) {
   return (
     <TouchableOpacity
-      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      activeOpacity={0.85}
       onPress={onPress}
       disabled={disabled || loading}
-      style={[styles.touchable, style]}
     >
       <LinearGradient
-        colors={disabled ? ['rgba(150,163,184,0.6)', 'rgba(150,163,184,0.4)'] : colors}
+        colors={disabled ? ['#384E67', '#384E67'] : secondary ? ['#112E49', '#112E49'] : ['#56F2B5', '#23D79C']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={styles.gradient}
+        style={[styles.gradient, secondary && styles.outline]}
       >
         {loading ? (
-          <ActivityIndicator color={Colors.white} />
+          <ActivityIndicator color={disabled || secondary ? Colors.white : Colors.backgroundDark} />
         ) : (
-          <Text style={styles.label}>{label}</Text>
+          <Text style={[styles.label, secondary && styles.secondary, disabled && styles.disabled]}>{label}</Text>
         )}
       </LinearGradient>
     </TouchableOpacity>
@@ -44,25 +39,22 @@ export default function GradientButton({
 }
 
 const styles = StyleSheet.create({
-  touchable: {
-    width: '100%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
-  },
   gradient: {
-    height: 54,
-    borderRadius: 16,
+    minHeight: 54,
+    paddingVertical: 10,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  outline: { borderColor: '#A8C8E4', borderWidth: 1.5 },
   label: {
     fontSize: FontSizes.xxl,
     fontFamily: Fonts.vanguardBold,
     textTransform: 'uppercase',
-    color: Colors.white,
+    color: Colors.backgroundDark,
     letterSpacing: 1.5,
+    textAlign: 'center',
   },
+  secondary: { color: Colors.white },
+  disabled: { color: '#E4EBF4' },
 });

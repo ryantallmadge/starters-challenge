@@ -36,6 +36,9 @@ export async function joinPublicContestLogic(
     : firestore.collection(Collections.SLATES).doc("current");
   const slateSnap = await slateRef.get();
   const slateData = slateSnap.data();
+  if (!slateData || (slateId && (slateData.status !== "open" || !(Date.parse(slateData.start_time) > Date.now())))) {
+    return { noop: "This contest is no longer available." };
+  }
   const entryCost = slateData?.entry_cost as number | undefined;
   const singleEntry = slateData?.single_entry as boolean | undefined;
 

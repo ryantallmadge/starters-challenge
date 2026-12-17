@@ -43,6 +43,8 @@ async function upsertFirestoreUser(uid: string, data: Partial<UserData>) {
   return updated.data() as UserData;
 }
 
+// Let the server create the initial balance before the auth listener upserts a profile.
+let registration: Promise<void> | null = null;
 let unsubUserDoc: (() => void) | null = null;
 
 export const useAuthStore = create<AuthState>((set, getState) => ({
@@ -67,6 +69,8 @@ export const useAuthStore = create<AuthState>((set, getState) => ({
       }
 
       try {
+        if (registration) await registration;
+        if (auth.currentUser?.uid !== user.uid) return;
         const versionSnap = await getDoc(doc(firestore, 'CONFIG', 'version'));
         const versionData = versionSnap.data();
         if (versionData && !SUPPORTED_VERSIONS.includes(versionData.value)) {
@@ -123,22 +127,24 @@ export const useAuthStore = create<AuthState>((set, getState) => ({
 
     set({ loading: true, error: null });
     try {
-      const { user } = await createUserWithEmailAndPassword(auth, email.toLowerCase().trim(), password);
-      await updateProfile(user, { displayName: trimmed });
-      await upsertFirestoreUser(user.uid, {
-        display_name: trimmed,
-        avatar: 'Coach',
-        email,
-      } as Partial<UserData>);
-      try {
-        await createUserApi(trimmed, email, user.uid);
-      } catch {
-        console.warn('createUserApi failed (non-critical)');
-      }
+      registration = (async () => {
+        const address = email.toLowerCase().trim();
+        const { user } = await createUserWithEmailAndPassword(auth, address, password);
+        await updateProfile(user, { displayName: trimmed });
+        try {
+          await createUserApi(trimmed, address, user.uid);
+        } catch {
+          // The auth listener can still create a basic profile if the service is down.
+          console.warn('Could not initialize signup rewards.');
+        }
+      })();
+      await registration;
       set({ loading: false });
     } catch (e: any) {
       set({ loading: false, error: e.message });
       throw e;
+    } finally {
+      registration = null;
     }
   },
 
