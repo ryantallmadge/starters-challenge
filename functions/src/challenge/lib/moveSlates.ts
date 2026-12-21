@@ -1,3 +1,4 @@
+import { slateIdPrefix, sportsLabName } from "../../sportsLab/slates.js";
 import { FieldValue } from "firebase-admin/firestore";
 import { firestore, Collections } from "../../admin.js";
 
@@ -30,6 +31,8 @@ export async function moveSlates(): Promise<void> {
       if (!contests) continue;
 
       for (const [contestId, contest] of Object.entries(contests)) {
+        const slate = contest.slate as Record<string, unknown> | undefined;
+        if (slate?.source === sportsLabName || String(contest.slate_id ?? "").startsWith(slateIdPrefix)) continue;
         if (contest.stage === "draft" || contest.stage === "pending") {
           console.log(`Removing ${contest.stage} contest ${contestId} for ${doc.id}`);
           removeContests.push(

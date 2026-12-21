@@ -1,3 +1,4 @@
+import { autoPickSportsLab } from "../../sportsLab/draft.js";
 import { onTaskDispatched } from "firebase-functions/v2/tasks";
 import { firestore, Collections } from "../../admin.js";
 import { pick } from "../lib/pick.js";
@@ -26,6 +27,13 @@ export const autoPickTaskFn = onTaskDispatched(
       .collection(Collections.ACTIVE_DRAFTS)
       .doc(contestId)
       .get();
+
+    if (activeDraftSnap.get("source") === "sportslab") {
+      if (typeof userId === "string" && Number.isSafeInteger(expectedPick)) {
+        await autoPickSportsLab(userId, contestId, expectedPick);
+      }
+      return;
+    }
 
     if (!activeDraftSnap.exists) {
       console.log(`Draft ${contestId} no longer active, skipping`);

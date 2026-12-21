@@ -8,43 +8,43 @@ import type { AvailableSlate } from '../types';
 const SPORT_CONFIG: Record<string, { icon: string; gradient: readonly [string, string]; accent: string }> = {
   nba: {
     icon: 'sports-basketball',
-    gradient: ['#FF6B35', '#FF3D00'] as const,
-    accent: '#FFB74D',
+    gradient: ['#293956', '#0B1A31'] as const,
+    accent: '#FFB17A',
   },
   nfl: {
     icon: 'sports-football',
-    gradient: ['#2E7D32', '#1B5E20'] as const,
-    accent: '#81C784',
+    gradient: ['#145038', '#0C2531'] as const,
+    accent: '#8BE9B6',
   },
   mlb: {
     icon: 'sports-baseball',
-    gradient: ['#C62828', '#B71C1C'] as const,
-    accent: '#EF9A9A',
+    gradient: ['#58243F', '#111E38'] as const,
+    accent: '#FFA7AC',
   },
   nhl: {
     icon: 'sports-hockey',
-    gradient: ['#1565C0', '#0D47A1'] as const,
-    accent: '#64B5F6',
+    gradient: ['#124D81', '#102041'] as const,
+    accent: '#9DDCFF',
   },
   ncaafb: {
     icon: 'sports-football',
-    gradient: ['#6A1B9A', '#4A148C'] as const,
-    accent: '#CE93D8',
+    gradient: ['#542C83', '#23173F'] as const,
+    accent: '#DDB9FF',
   },
   soccer: {
     icon: 'sports-soccer',
-    gradient: ['#00897B', '#00695C'] as const,
-    accent: '#80CBC4',
+    gradient: ['#095557', '#102A36'] as const,
+    accent: '#82EFE0',
   },
   daily_free: {
     icon: 'star',
-    gradient: ['#FFD700', '#FF8F00'] as const,
-    accent: '#FFF8E1',
+    gradient: ['#3D3A2B', '#121D32'] as const,
+    accent: '#FFDF65',
   },
   default: {
     icon: 'sports',
-    gradient: [Colors.primaryBlue, Colors.primaryBlueLight] as const,
-    accent: '#90CAF9',
+    gradient: ['#174892', '#102041'] as const,
+    accent: '#A2D9FF',
   },
 };
 
@@ -125,20 +125,13 @@ export default function SlateCard({ slate, onPress, entered }: SlateCardProps) {
           style={[styles.card, expanded && styles.cardExpanded]}
         >
           <View style={styles.topRow}>
-            {isDailyFree ? (
-              <View style={[styles.sportBadge, styles.dailyFreeBadge]}>
-                <MaterialIcons name="star" size={16} color="#FFD700" />
-                <Text style={[styles.sportText, styles.dailyFreeBadgeText]}>DAILY FREE</Text>
-              </View>
-            ) : (
-              <View style={[styles.sportBadge, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
-                <MaterialIcons name={config.icon as any} size={16} color={Colors.white} />
-                <Text style={styles.sportText}>{slate.sport.toUpperCase()}</Text>
-              </View>
-            )}
-            <View style={[styles.timeBadge, { backgroundColor: 'rgba(0,0,0,0.25)' }]}>
-              <MaterialIcons name="schedule" size={13} color={config.accent} />
-              <Text style={[styles.timeText, { color: config.accent }]}>
+            <View style={[styles.sportBadge, { backgroundColor: config.accent }]}>
+              <MaterialIcons name={config.icon as any} size={16} color={Colors.backgroundDark} />
+              <Text style={styles.sportText}>{isDailyFree ? 'DAILY FREE' : slate.sport.toUpperCase()}</Text>
+            </View>
+            <View style={styles.timeBadge}>
+              <MaterialIcons name="schedule" size={13} color={Colors.white} />
+              <Text style={styles.timeText}>
                 {formatTimeUntil(slate.start_time)}
               </Text>
             </View>
@@ -168,33 +161,25 @@ export default function SlateCard({ slate, onPress, entered }: SlateCardProps) {
             </View>
           </View>
 
-          {isDailyFree ? (
-            <View style={styles.coinRow}>
+          <View style={styles.coinRow}>
+            {slate.entry_cost ? (
+              <View style={styles.coinPill}>
+                <MaterialIcons name="toll" size={14} color="#FFD700" />
+                <Text style={styles.coinText}>{slate.entry_cost} to enter</Text>
+              </View>
+            ) : (
               <View style={[styles.coinPill, styles.dailyFreeEntryPill]}>
-                <MaterialIcons name="lock-open" size={14} color="#4CAF50" />
-                <Text style={[styles.coinText, { color: '#4CAF50' }]}>FREE ENTRY</Text>
+                <MaterialIcons name="lock-open" size={14} color="#88FFD0" />
+                <Text style={[styles.coinText, { color: '#88FFD0' }]}>FREE ENTRY</Text>
               </View>
-              <View style={[styles.coinPill, styles.dailyFreePayoutPill]}>
+            )}
+            {(slate.payout ?? 0) > 0 && (
+              <View style={[styles.coinPill, isDailyFree ? styles.dailyFreePayoutPill : styles.coinPillPayout]}>
                 <MaterialIcons name="emoji-events" size={14} color="#FFD700" />
-                <Text style={styles.coinText}>WIN {slate.payout} COINS</Text>
+                <Text style={styles.coinText}>Win {slate.payout} coins</Text>
               </View>
-            </View>
-          ) : (slate.entry_cost || slate.payout) ? (
-            <View style={styles.coinRow}>
-              {slate.entry_cost ? (
-                <View style={styles.coinPill}>
-                  <MaterialIcons name="toll" size={14} color="#FFD700" />
-                  <Text style={styles.coinText}>{slate.entry_cost} to enter</Text>
-                </View>
-              ) : null}
-              {slate.payout ? (
-                <View style={[styles.coinPill, styles.coinPillPayout]}>
-                  <MaterialIcons name="emoji-events" size={14} color="#FFD700" />
-                  <Text style={styles.coinText}>Win {slate.payout}</Text>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
+            )}
+          </View>
 
           <View style={styles.bottomButtons}>
             <TouchableOpacity
@@ -214,13 +199,13 @@ export default function SlateCard({ slate, onPress, entered }: SlateCardProps) {
             <View style={[styles.joinRow, entered && styles.joinRowEntered]}>
               {entered ? (
                 <>
-                  <MaterialIcons name="check-circle" size={16} color="#4CAF50" />
+                  <MaterialIcons name="check-circle" size={16} color="#88FFD0" />
                   <Text style={[styles.joinText, styles.joinTextEntered]}>ENTERED</Text>
                 </>
               ) : (
                 <>
                   <Text style={styles.joinText}>TAP TO JOIN</Text>
-                  <MaterialIcons name="arrow-forward" size={16} color={Colors.white} />
+                  <MaterialIcons name="arrow-forward" size={16} color={Colors.backgroundDark} />
                 </>
               )}
             </View>
@@ -322,11 +307,12 @@ const styles = StyleSheet.create({
   },
   sportText: {
     fontFamily: Fonts.vanguardBold,
-    fontSize: FontSizes.sm,
-    color: Colors.white,
+    fontSize: FontSizes.md,
+    color: Colors.backgroundDark,
     letterSpacing: 1.5,
   },
   timeBadge: {
+    backgroundColor: Colors.backgroundDark,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
@@ -335,8 +321,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   timeText: {
+    color: Colors.white,
     fontFamily: Fonts.robotoCondensedBold,
-    fontSize: FontSizes.xs,
+    fontSize: 12,
   },
   name: {
     fontFamily: Fonts.vanguardExtraBold,
@@ -348,12 +335,13 @@ const styles = StyleSheet.create({
   },
   description: {
     fontFamily: Fonts.robotoCondensedRegular,
-    fontSize: FontSizes.md,
-    color: 'rgba(255,255,255,0.8)',
+    fontSize: 14,
+    color: '#F0F5FF',
     marginBottom: 14,
     lineHeight: 18,
   },
   statsRow: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     gap: 8,
     marginBottom: 14,
@@ -361,7 +349,7 @@ const styles = StyleSheet.create({
   statPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.10)',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 20,
@@ -369,10 +357,11 @@ const styles = StyleSheet.create({
   },
   statText: {
     fontFamily: Fonts.robotoCondensedBold,
-    fontSize: FontSizes.xs,
+    fontSize: 12,
     color: Colors.white,
   },
   coinRow: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     gap: 8,
     marginBottom: 14,
@@ -387,30 +376,21 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   coinPillPayout: {
-    backgroundColor: 'rgba(255,215,0,0.2)',
-  },
-  dailyFreeBadge: {
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,215,0,0.5)',
-  },
-  dailyFreeBadgeText: {
-    color: '#FFF8E1',
-    letterSpacing: 2,
+    backgroundColor: Colors.backgroundDark,
   },
   dailyFreeEntryPill: {
-    backgroundColor: 'rgba(76,175,80,0.2)',
+    backgroundColor: '#0B4437',
     borderWidth: 1,
     borderColor: 'rgba(76,175,80,0.4)',
   },
   dailyFreePayoutPill: {
-    backgroundColor: 'rgba(255,215,0,0.25)',
+    backgroundColor: Colors.backgroundDark,
     borderWidth: 1,
     borderColor: 'rgba(255,215,0,0.5)',
   },
   coinText: {
     fontFamily: Fonts.robotoCondensedBold,
-    fontSize: FontSizes.xs,
+    fontSize: 12,
     color: '#FFD700',
   },
   bottomButtons: {
@@ -429,7 +409,7 @@ const styles = StyleSheet.create({
   },
   previewText: {
     fontFamily: Fonts.vanguardBold,
-    fontSize: FontSizes.sm,
+    fontSize: FontSizes.md,
     color: Colors.white,
     letterSpacing: 1,
   },
@@ -438,7 +418,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: Colors.white,
     borderRadius: 10,
     paddingVertical: 10,
     gap: 6,
@@ -446,14 +426,14 @@ const styles = StyleSheet.create({
   joinText: {
     fontFamily: Fonts.vanguardBold,
     fontSize: FontSizes.base,
-    color: Colors.white,
+    color: Colors.backgroundDark,
     letterSpacing: 2,
   },
   joinRowEntered: {
-    backgroundColor: 'rgba(76,175,80,0.2)',
+    backgroundColor: '#0B4437',
   },
   joinTextEntered: {
-    color: '#4CAF50',
+    color: '#88FFD0',
   },
 
   // Preview panel
@@ -485,7 +465,7 @@ const styles = StyleSheet.create({
   },
   tierBadgeText: {
     fontFamily: Fonts.vanguardBold,
-    fontSize: FontSizes.xs,
+    fontSize: 12,
     color: Colors.white,
   },
   tierQuestion: {
@@ -531,7 +511,7 @@ const styles = StyleSheet.create({
   },
   playerName: {
     fontFamily: Fonts.robotoCondensedBold,
-    fontSize: FontSizes.sm,
+    fontSize: FontSizes.md,
     color: Colors.backgroundDark,
   },
   playerMeta: {
@@ -541,12 +521,12 @@ const styles = StyleSheet.create({
   },
   playerTeam: {
     fontFamily: Fonts.robotoCondensedRegular,
-    fontSize: FontSizes.xs,
-    color: Colors.neutralMid,
+    fontSize: 12,
+    color: '#455775',
   },
   playerStat: {
     fontFamily: Fonts.robotoCondensedBold,
-    fontSize: FontSizes.xs,
+    fontSize: 12,
     color: Colors.primaryBlue,
   },
   tierDivider: {

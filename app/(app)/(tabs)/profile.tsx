@@ -47,8 +47,11 @@ export default function ProfileScreen() {
 
   const renderAvatarGrid = () => {
     const rows: React.ReactNode[] = [];
-    for (let i = 0; i < avatarKeys.length; i += 3) {
-      const rowItems = avatarKeys.slice(i, i + 3);
+    const starterAvatars = ['coach', 'rookie', 'fanguy', 'fangirl'];
+    const ownedAvatars = avatarKeys.filter((key) => userData?.unlocked_avatars?.includes(key));
+    const availableAvatars = [...new Set([...starterAvatars, ...ownedAvatars])];
+    for (let i = 0; i < availableAvatars.length; i += 3) {
+      const rowItems = availableAvatars.slice(i, i + 3);
       rows.push(
         <View key={i} style={styles.avatarRow}>
           {rowItems.map((key) => (

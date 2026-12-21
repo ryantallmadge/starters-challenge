@@ -1,5 +1,7 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ImageBackground, Image, LayoutChangeEvent } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useAuthStore } from '../../../src/stores/authStore';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import { Colors, Fonts, FontSizes } from '../../../src/theme';
 import { useContestStore } from '../../../src/stores/contestStore';
@@ -14,9 +16,46 @@ const TABS = ['Lobby', 'My Drafts', 'History'] as const;
 const TIMING_CONFIG = { duration: 300, easing: Easing.out(Easing.cubic) };
 
 export default function PlayTab() {
+  const signedIn = useAuthStore((s) => !!s.user);
+  const router = useRouter();
+
+  return (
+    <ImageBackground
+      source={require('../../../assets/images/play-tab/funBlueBackground.png')}
+      style={styles.container}
+    >
+      <View pointerEvents="none" style={styles.backdrop} />
+      {signedIn ? <AccountLobby /> : (
+        <>
+          <View style={styles.headerRow}>
+            <Image style={styles.logo} source={require('../../../assets/images/starterslogo.png')} />
+            <View style={styles.guestActions}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.guestSignIn}
+                onPress={() => router.push('/(auth)/login')}
+              >
+                <Text style={styles.guestLabel}>Sign In</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.guestSignUp}
+                onPress={() => router.push('/(auth)/signup')}
+              >
+                <Text style={[styles.guestLabel, styles.guestSignUpLabel]}>Create Account</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+          <GameLobby />
+        </>
+      )}
+    </ImageBackground>
+  );
+}
+
+function AccountLobby() {
   const [currentTab, setCurrentTab] = useState<string>(TABS[0]);
   const userContests = useContestStore((s) => s.userContests);
-  const initialTabSet = useRef(false);
 
   const tabLayouts = useRef<Record<string, { x: number; y: number; width: number; height: number }>>({});
   const pillX = useSharedValue(0);
@@ -61,26 +100,12 @@ export default function PlayTab() {
     height: pillHeight.value,
   }));
 
-  useEffect(() => {
-    if (initialTabSet.current || !userContests?.contests) return;
-    initialTabSet.current = true;
-    const hasDrafting = Object.values(userContests.contests).some(
-      (c) => c.stage === 'draft'
-    );
-    if (hasDrafting) {
-      setCurrentTab('My Drafts');
-      animatePill('My Drafts');
-    }
-  }, [userContests, animatePill]);
   const user = useUserStore((s) => s.user);
 
   if (!userContests || !user) return <FullLoading />;
 
   return (
-    <ImageBackground
-      source={require('../../../assets/images/play-tab/funBlueBackground.png')}
-      style={styles.container}
-    >
+    <>
       <View style={styles.headerRow}>
         <Image
           style={styles.logo}
@@ -107,13 +132,13 @@ export default function PlayTab() {
       </View>
 
       {currentTab === 'Lobby' ? (
-        <GameLobby onJoinSuccess={() => setCurrentTab('My Drafts')} />
+        <GameLobby onJoinSuccess={() => handleTabPress('My Drafts')} />
       ) : currentTab === 'My Drafts' ? (
         <JoinedDrafts />
       ) : (
         <History />
       )}
-    </ImageBackground>
+    </>
   );
 }
 
@@ -123,6 +148,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
     height: '100%',
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(4, 20, 57, 0.49)',
   },
   headerRow: {
     flexDirection: 'row',
@@ -136,6 +165,32 @@ const styles = StyleSheet.create({
     height: 70,
     width: 87,
   },
+  guestActions: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 10,
+  },
+  guestSignIn: {
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingHorizontal: 10,
+  },
+  guestSignUp: {
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: 22,
+    backgroundColor: '#56F2B5',
+  },
+  guestLabel: {
+    color: Colors.white,
+    fontFamily: Fonts.robotoCondensedBold,
+    fontSize: FontSizes.base,
+  },
+  guestSignUpLabel: { color: Colors.backgroundDark },
   tabRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -148,7 +203,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-    backgroundColor: Colors.primaryBlueLink,
+    backgroundColor: Colors.white,
     borderRadius: 20,
     borderWidth: 2,
     borderColor: Colors.white,
@@ -168,10 +223,10 @@ const styles = StyleSheet.create({
     fontSize: FontSizes.xl,
     lineHeight: FontSizes.xl,
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.5)',
+    color: '#E3EEFF',
     includeFontPadding: false,
   },
   tabTextSelected: {
-    color: Colors.white,
+    color: Colors.backgroundDark,
   },
 });

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -11,7 +11,7 @@ import {
   Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Colors, Fonts, FontSizes } from '../theme';
 import getAvatarUrl from '../utils/getAvatarUrl';
@@ -28,15 +28,17 @@ interface GameLobbyProps {
 
 export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
   const router = useRouter();
-  const user = useUserStore((s) => s.user);
   const authUser = useAuthStore((s) => s.user);
+  const user = useUserStore((s) => authUser && s.user?.id === authUser.uid ? s.user : null);
   const updateInvite = useContestStore((s) => s.updateInviteChallenge);
   const joinPublicContest = useContestStore((s) => s.joinPublicContest);
   const slates = useSlateStore((s) => s.slates);
   const slatesLoading = useSlateStore((s) => s.loading);
-  const userContests = useContestStore((s) => s.userContests);
+  const slatesError = useSlateStore((s) => s.error);
+  const userContests = useContestStore((s) => authUser ? s.userContests : null);
 
-  const [selectedSlate, setSelectedSlate] = useState<AvailableSlate | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedSlate = slates.find((slate) => slate.id === selectedId);
   const [joining, setJoining] = useState(false);
 
   const incomingInvites = user?.incoming_invites as Record<string, any> | undefined;
@@ -47,8 +49,8 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
     [slates],
   );
   const regularSlates = useMemo(
-    () => slates.filter((s) => s.slate_type !== 'daily_free'),
-    [slates],
+    () => slates.filter((s) => s.id !== dailyFreeSlate?.id),
+    [slates, dailyFreeSlate?.id],
   );
 
   const hasEnteredDailyFree = useMemo(() => {
@@ -59,8 +61,29 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
     });
   }, [dailyFreeSlate, userContests]);
 
-  const handleSlatePress = (slate: AvailableSlate) => {
-    setSelectedSlate(slate);
+  // Keep only the ID through authentication. Never charge or join on return.
+  useFocusEffect(useCallback(() => {
+    const { pendingSlateId } = useSlateStore.getState();
+    if (!pendingSlateId || slatesLoading || slatesError) return;
+    useSlateStore.setState({ pendingSlateId: null });
+    if (!authUser) return;
+    const slate = slates.find((item) => item.id === pendingSlateId);
+    if (!slate || new Date(slate.start_time).getTime() <= Date.now()) {
+      Alert.alert('Contest closed', 'Choose another contest from the lobby.');
+    } else if (hasEnteredDailyFree && slate.id === dailyFreeSlate?.id) {
+      Alert.alert('Already entered', 'You can find this challenge in My Drafts.');
+    } else {
+      setSelectedId(slate.id);
+    }
+  }, [authUser, slates, slatesLoading, slatesError, hasEnteredDailyFree, dailyFreeSlate]));
+
+  const handleSlatePress = (slate: AvailableSlate) => setSelectedId(slate.id);
+
+  const authenticate = (mode: 'login' | 'signup') => {
+    if (!selectedSlate) return;
+    useSlateStore.setState({ pendingSlateId: selectedSlate.id });
+    setSelectedId(null);
+    router.push(mode === 'login' ? '/(auth)/login' : '/(auth)/signup');
   };
 
   const handleRandomJoin = async () => {
@@ -78,7 +101,7 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
         setJoining(false);
         return;
       }
-      setSelectedSlate(null);
+      setSelectedId(null);
       setJoining(false);
       onJoinSuccess?.();
     } catch (e: any) {
@@ -88,8 +111,8 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
   };
 
   const handleSpecificOpponent = () => {
-    if (!selectedSlate) return;
-    setSelectedSlate(null);
+    if (!authUser || !selectedSlate) return;
+    setSelectedId(null);
     router.push({
       pathname: '/(app)/challenge/select',
       params: { slateId: selectedSlate.id, slateName: selectedSlate.name },
@@ -146,12 +169,17 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
     <View style={styles.container}>
       <ScrollView
         style={{ width: '100%' }}
-        contentContainerStyle={{ alignItems: 'center', justifyContent: 'flex-start', paddingBottom: 120 }}
+        contentContainerStyle={{ alignItems: 'center', justifyContent: 'flex-start', paddingBottom: authUser ? 120 : 44 }}
         bounces={false}
       >
         <View style={styles.slatesContainer}>
           {slatesLoading ? (
             <ActivityIndicator size="large" color={Colors.white} style={{ paddingVertical: 40 }} />
+          ) : slatesError ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyText}>Unable to load contests</Text>
+              <Text style={styles.emptySubtext}>Check your connection and reopen the lobby.</Text>
+            </View>
           ) : slates.length > 0 ? (
             <>
               {dailyFreeSlate && (
@@ -168,14 +196,16 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
                       style={styles.enteredCard}
                     >
                       <View style={styles.enteredCardLeft}>
-                        <MaterialIcons name="star" size={20} color="rgba(255,255,255,0.9)" />
+                        <MaterialIcons name="star" size={20} color={Colors.backgroundDark} />
                         <View>
                           <Text style={styles.enteredCardTitle}>{dailyFreeSlate.name}</Text>
-                          <Text style={styles.enteredCardSub}>Win {dailyFreeSlate.payout} coins</Text>
+                          <Text style={styles.enteredCardSub}>
+                            {(dailyFreeSlate.payout ?? 0) > 0 ? `Win ${dailyFreeSlate.payout} coins` : 'Free entry'}
+                          </Text>
                         </View>
                       </View>
                       <View style={styles.enteredBadge}>
-                        <MaterialIcons name="check-circle" size={14} color="#4CAF50" />
+                        <MaterialIcons name="check-circle" size={14} color="#88FFD0" />
                         <Text style={styles.enteredText}>ENTERED</Text>
                       </View>
                     </LinearGradient>
@@ -190,7 +220,7 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
               )}
               {regularSlates.length > 0 && dailyFreeSlate && (
                 <View style={styles.sectionHeader}>
-                  <MaterialIcons name="local-fire-department" size={16} color="rgba(255,255,255,0.6)" />
+                  <MaterialIcons name="local-fire-department" size={16} color={Colors.white} />
                   <Text style={styles.sectionTitle}>ALL SLATES</Text>
                 </View>
               )}
@@ -200,7 +230,7 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
             </>
           ) : (
             <View style={styles.emptyState}>
-              <MaterialIcons name="event-busy" size={48} color="rgba(255,255,255,0.4)" />
+              <MaterialIcons name="event-busy" size={48} color={Colors.white} />
               <Text style={styles.emptyText}>No slates available right now</Text>
               <Text style={styles.emptySubtext}>Check back soon for new matchups</Text>
             </View>
@@ -236,15 +266,18 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
         visible={!!selectedSlate}
         transparent
         animationType="fade"
-        onRequestClose={() => setSelectedSlate(null)}
+        onRequestClose={() => setSelectedId(null)}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <TouchableOpacity
+              accessibilityLabel="Close"
+              accessibilityRole="button"
+              hitSlop={10}
               style={styles.modalClose}
-              onPress={() => setSelectedSlate(null)}
+              onPress={() => setSelectedId(null)}
             >
-              <MaterialIcons name="close" size={24} color={Colors.neutralMid} />
+              <MaterialIcons name="close" size={24} color="#40516D" />
             </TouchableOpacity>
 
             <Text style={styles.modalTitle}>{selectedSlate?.name}</Text>
@@ -254,15 +287,18 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
             ) : null}
 
             <View style={styles.modalDivider} />
-            <Text style={styles.modalQuestion}>How do you want to play?</Text>
+            <Text style={styles.modalQuestion}>
+              {authUser ? 'How do you want to play?' : 'Sign in or create an account to join'}
+            </Text>
 
             <TouchableOpacity
               style={styles.modalOption}
-              onPress={handleRandomJoin}
+              accessibilityRole="button"
+              onPress={authUser ? handleRandomJoin : () => authenticate('login')}
               disabled={joining}
             >
               <LinearGradient
-                colors={[Colors.primaryBlue, Colors.primaryBlueLight]}
+                colors={[Colors.primaryBlue, '#0044AC']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.modalOptionGradient}
@@ -271,12 +307,12 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
                   <ActivityIndicator size="small" color={Colors.white} />
                 ) : (
                   <>
-                    <MaterialIcons name="shuffle" size={26} color={Colors.white} />
+                    <MaterialIcons name={authUser ? 'shuffle' : 'login'} size={26} color={Colors.white} />
                     <View style={styles.modalOptionTextWrap}>
-                      <Text style={styles.modalOptionTitle}>Random Opponent</Text>
-                      <Text style={styles.modalOptionSub}>Get matched with someone new</Text>
+                      <Text style={styles.modalOptionTitle}>{authUser ? 'Random Opponent' : 'Sign In'}</Text>
+                      {authUser && <Text style={styles.modalOptionSub}>Get matched with someone new</Text>}
                     </View>
-                    <MaterialIcons name="chevron-right" size={26} color="rgba(255,255,255,0.6)" />
+                    <MaterialIcons name="chevron-right" size={26} color={Colors.white} />
                   </>
                 )}
               </LinearGradient>
@@ -284,7 +320,8 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
 
             <TouchableOpacity
               style={styles.modalOption}
-              onPress={handleSpecificOpponent}
+              accessibilityRole="button"
+              onPress={authUser ? handleSpecificOpponent : () => authenticate('signup')}
             >
               <LinearGradient
                 colors={[Colors.accentPurple, '#6A1B9A']}
@@ -292,12 +329,12 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
                 end={{ x: 1, y: 0 }}
                 style={styles.modalOptionGradient}
               >
-                <MaterialIcons name="person-search" size={26} color={Colors.white} />
+                <MaterialIcons name={authUser ? 'person-search' : 'person-add'} size={26} color={Colors.white} />
                 <View style={styles.modalOptionTextWrap}>
-                  <Text style={styles.modalOptionTitle}>Specific Opponent</Text>
-                  <Text style={styles.modalOptionSub}>Challenge a friend or rival</Text>
+                  <Text style={styles.modalOptionTitle}>{authUser ? 'Specific Opponent' : 'Create Account'}</Text>
+                  {authUser && <Text style={styles.modalOptionSub}>Challenge a friend or rival</Text>}
                 </View>
-                <MaterialIcons name="chevron-right" size={26} color="rgba(255,255,255,0.6)" />
+                <MaterialIcons name="chevron-right" size={26} color={Colors.white} />
               </LinearGradient>
             </TouchableOpacity>
           </View>
@@ -327,8 +364,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: Fonts.vanguardBold,
-    fontSize: FontSizes.sm,
-    color: 'rgba(255,255,255,0.7)',
+    fontSize: FontSizes.md,
+    color: Colors.white,
     letterSpacing: 2,
   },
   enteredCard: {
@@ -349,19 +386,19 @@ const styles = StyleSheet.create({
   enteredCardTitle: {
     fontFamily: Fonts.vanguardBold,
     fontSize: FontSizes.base,
-    color: Colors.white,
+    color: Colors.backgroundDark,
     textTransform: 'uppercase',
   },
   enteredCardSub: {
     fontFamily: Fonts.robotoCondensedRegular,
-    fontSize: FontSizes.xs,
-    color: 'rgba(255,255,255,0.8)',
+    fontSize: 12,
+    color: Colors.backgroundDark,
     marginTop: 1,
   },
   enteredBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.25)',
+    backgroundColor: '#0B4437',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 14,
@@ -369,8 +406,8 @@ const styles = StyleSheet.create({
   },
   enteredText: {
     fontFamily: Fonts.vanguardBold,
-    fontSize: FontSizes.xs,
-    color: '#4CAF50',
+    fontSize: 12,
+    color: '#88FFD0',
     letterSpacing: 1,
   },
   emptyState: {
@@ -386,7 +423,7 @@ const styles = StyleSheet.create({
   emptySubtext: {
     fontFamily: Fonts.robotoCondensedRegular,
     fontSize: FontSizes.md,
-    color: 'rgba(255,255,255,0.6)',
+    color: Colors.white,
     paddingTop: 4,
   },
   inviteSectionTitle: {
@@ -418,8 +455,8 @@ const styles = StyleSheet.create({
   },
   incomeSlateName: {
     fontFamily: Fonts.robotoCondensedRegular,
-    fontSize: FontSizes.xs,
-    color: Colors.neutralMid,
+    fontSize: 12,
+    color: '#40516D',
     paddingTop: 4,
   },
   incomeCardActions: {
@@ -495,7 +532,7 @@ const styles = StyleSheet.create({
   },
   modalSport: {
     fontFamily: Fonts.vanguardBold,
-    fontSize: FontSizes.sm,
+    fontSize: FontSizes.md,
     color: Colors.primaryBlue,
     letterSpacing: 2,
     paddingTop: 4,
@@ -503,7 +540,7 @@ const styles = StyleSheet.create({
   modalDescription: {
     fontFamily: Fonts.robotoCondensedRegular,
     fontSize: FontSizes.md,
-    color: Colors.neutralMid,
+    color: '#40516D',
     paddingTop: 6,
   },
   modalDivider: {
@@ -512,7 +549,8 @@ const styles = StyleSheet.create({
     marginVertical: 18,
   },
   modalQuestion: {
-    fontFamily: Fonts.vanguardBold,
+    fontFamily: Fonts.robotoCondensedBold,
+    color: Colors.backgroundDark,
     fontSize: FontSizes.lg,
     textAlign: 'center',
     paddingBottom: 16,
@@ -533,14 +571,14 @@ const styles = StyleSheet.create({
   },
   modalOptionTitle: {
     fontFamily: Fonts.vanguardBold,
-    fontSize: FontSizes.base,
+    fontSize: FontSizes.xl,
     color: Colors.white,
     textTransform: 'uppercase',
   },
   modalOptionSub: {
     fontFamily: Fonts.robotoCondensedRegular,
-    fontSize: FontSizes.xs,
-    color: 'rgba(255,255,255,0.75)',
+    fontSize: 12,
+    color: Colors.white,
     paddingTop: 2,
   },
 });

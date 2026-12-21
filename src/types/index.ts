@@ -6,6 +6,7 @@ export interface UserData {
   avatar_picked: boolean;
   message_token?: string;
   coins?: number;
+  unlocked_avatars?: string[];
   record?: {
     wins: number;
     losses: number;
@@ -50,6 +51,7 @@ export interface CurrentContest {
 }
 
 export interface SlateData {
+  source?: 'sportslab';
   players: Record<string, PlayerData>;
   tiers: TierData[];
 }
@@ -172,6 +174,7 @@ export interface ContestArchive {
   created_at: { toDate?: () => Date };
   oppenent: OpponentData;
   user_won?: boolean;
+  status?: 'complete' | 'draw' | 'canceled';
   picks?: Record<string, PickData>;
   wager?: string;
   slate_name?: string;

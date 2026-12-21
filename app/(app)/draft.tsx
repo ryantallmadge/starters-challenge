@@ -67,7 +67,7 @@ export default function DraftScreen() {
     const now = new Date().getTime();
     const target = new Date(draft.next_pick_time).getTime();
     const dif = Math.floor((target - now) / 1000);
-    setClock(dif <= 0 ? 'Drafting' : formatTime(dif));
+    setClock(dif <= 0 ? 'Auto-picking…' : formatTime(dif));
 
     timerRef.current = setTimeout(() => advanceClock(), 1000);
   }, [draft?.next_pick_time]);

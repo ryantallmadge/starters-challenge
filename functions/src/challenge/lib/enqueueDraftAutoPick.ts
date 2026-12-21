@@ -18,7 +18,7 @@ export async function enqueueDraftAutoPick(
   const queue = getFunctions().taskQueue("autoPickTask");
   await queue.enqueue(
     { contestId, userId, expectedPick } satisfies AutoPickPayload,
-    { scheduleDelaySeconds: delaySeconds }
+    { scheduleTime: new Date(nextPickTime) }
   );
 
   console.log(

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Slot, useRouter, useSegments } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useAuthStore } from '../src/stores/authStore';
@@ -7,9 +7,7 @@ import { useAuthStore } from '../src/stores/authStore';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const router = useRouter();
-  const segments = useSegments();
-  const { user, initialized, loading, needsUpgrade, needsAvatar, init } = useAuthStore();
+  const { user, initialized, needsUpgrade, needsAvatar, init } = useAuthStore();
 
   const [fontsLoaded] = useFonts({
     'VanguardCF-Bold': require('../assets/fonts/VanguardCF-Bold.otf'),
@@ -45,29 +43,17 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, initialized]);
 
-  useEffect(() => {
-    if (!initialized || !fontsLoaded) return;
+  if (!fontsLoaded || !initialized) return null;
 
-    const inAuthGroup = segments[0] === '(auth)';
-
-    if (!user) {
-      if (!inAuthGroup) {
-        router.replace('/(auth)/login');
-      }
-    } else if (needsUpgrade) {
-      router.replace('/(auth)/upgrade');
-    } else if (needsAvatar) {
-      router.replace('/(auth)/pick-avatar');
-    } else {
-      if (inAuthGroup) {
-        router.replace('/(app)/(tabs)');
-      }
-    }
-  }, [user, initialized, fontsLoaded, needsUpgrade, needsAvatar, segments]);
-
-  if (!fontsLoaded || !initialized) {
-    return null;
-  }
-
-  return <Slot />;
+  const onboarding = needsAvatar || needsUpgrade;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={!onboarding}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!user || onboarding}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+    </Stack>
+  );
 }

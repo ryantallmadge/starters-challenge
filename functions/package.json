@@ -3,7 +3,7 @@
   "description": "Firebase Cloud Functions for Starters Challenge",
   "main": "lib/index.js",
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "scripts": {
     "build": "tsc",
@@ -11,6 +11,7 @@
     "lint": "eslint src/",
     "serve": "npm run build && firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
+    "script:seed-system": "tsx src/scripts/seedSystemDraftUsers.ts",
     "script:seed": "FIRESTORE_EMULATOR_HOST=localhost:8080 GCLOUD_PROJECT=starters-challenge npx tsx src/scripts/seedUsers.ts",
     "script:join-draft": "FIRESTORE_EMULATOR_HOST=localhost:8080 GCLOUD_PROJECT=starters-challenge npx tsx src/scripts/joinRandomDraft.ts",
     "script:clear-drafts": "FIRESTORE_EMULATOR_HOST=localhost:8080 GCLOUD_PROJECT=starters-challenge npx tsx src/scripts/clearDrafts.ts",
@@ -19,6 +20,8 @@
     "script:bonus-coins": "FIRESTORE_EMULATOR_HOST=localhost:8080 GCLOUD_PROJECT=starters-challenge npx tsx src/scripts/addBonusCoins.ts",
     "script:mock-score": "FIRESTORE_EMULATOR_HOST=localhost:8080 GCLOUD_PROJECT=starters-challenge npx tsx src/scripts/mockScoreSlate.ts",
     "script:archive-contests": "FIRESTORE_EMULATOR_HOST=localhost:8080 GCLOUD_PROJECT=starters-challenge npx tsx src/scripts/archiveCompletedContests.ts",
+    "script:sports-lab-slates": "tsx src/scripts/sportsLabSlates.ts",
+    "script:sync-prod-slates": "tsx src/scripts/syncProdSlates.ts",
     "script:nba-slates": "FIRESTORE_EMULATOR_HOST=localhost:8080 GCLOUD_PROJECT=starters-challenge npx tsx src/scripts/createNbaSlatesFromApi.ts"
   },
   "dependencies": {

@@ -41,7 +41,8 @@ export async function updateChallenge(
       .get();
     const userData = userSnap.data();
     const incomingInvites = userData?.incoming_invites ?? {};
-    const invite = incomingInvites[opponentId] ?? {};
+    const invite = incomingInvites[opponentId];
+    if (!invite) return { noop: "Challenge invitation unavailable" };
 
     await joinContest(
       userId,
@@ -52,12 +53,10 @@ export async function updateChallenge(
 
     await Promise.all([
       firestore.collection(Collections.USERS).doc(opponentId).update({
-        outgoing_invites: FieldValue.delete(),
-        incoming_invites: FieldValue.delete(),
+        [`outgoing_invites.${userId}`]: FieldValue.delete(),
       }),
       firestore.collection(Collections.USERS).doc(userId).update({
-        outgoing_invites: FieldValue.delete(),
-        incoming_invites: FieldValue.delete(),
+        [`incoming_invites.${opponentId}`]: FieldValue.delete(),
       }),
     ]);
   }

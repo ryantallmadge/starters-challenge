@@ -16,6 +16,8 @@ export default function AppLayout() {
   const setupUserListener = useUserStore((s) => s.setupUserListener);
   const setupSlateListener = useSlateStore((s) => s.setupSlateListener);
 
+  useEffect(() => setupSlateListener(), [setupSlateListener]);
+
   useEffect(() => {
     if (!user) return;
 
@@ -23,23 +25,28 @@ export default function AppLayout() {
     cleanups.push(setupContestListeners(user.uid));
     cleanups.push(setupLeaderboardListeners());
     cleanups.push(setupUserListener(user.uid));
-    cleanups.push(setupSlateListener());
     fetchAvatars();
     fetchCurrentPayout();
     fetchUser(user.uid);
 
-    return () => cleanups.forEach((fn) => fn());
+    return () => {
+      cleanups.forEach((fn) => fn());
+      useContestStore.setState(useContestStore.getInitialState());
+      useUserStore.setState(useUserStore.getInitialState());
+    };
   }, [user?.uid]);
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="live-scoring" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="draft" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="compare-teams" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="chat" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="coin-ledger" options={{ animation: 'slide_from_right' }} />
-      <Stack.Screen name="challenge" options={{ headerShown: false }} />
+      <Stack.Protected guard={!!user}>
+        <Stack.Screen name="live-scoring" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="draft" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="compare-teams" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="chat" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="coin-ledger" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="challenge" options={{ headerShown: false }} />
+      </Stack.Protected>
     </Stack>
   );
 }

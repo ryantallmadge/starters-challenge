@@ -1,10 +1,12 @@
+import { contestUser } from "../../utils/contestUser.js";
 import { onRequest } from "firebase-functions/v2/https";
 import { pick } from "../lib/pick.js";
 import { checkUserId } from "../../utils/checkUserId.js";
 import { returnJson } from "../../utils/returnJson.js";
 
 export const makePickFn = onRequest(async (req, res) => {
-  const userId = req.query.userId as string;
+  const userId = await contestUser(req, res);
+  if (!userId) return;
   const pickId = req.query.pick as string;
   const token = req.query.token as string;
   const contestId = req.query.contestId as string | undefined;

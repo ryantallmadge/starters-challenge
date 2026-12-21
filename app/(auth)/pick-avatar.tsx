@@ -16,6 +16,7 @@ import WelcomeCelebration from '../../src/components/WelcomeCelebration';
 
 export default function PickAvatarScreen() {
   const saveAvatar = useAuthStore((s) => s.saveAvatar);
+  const unlockedAvatars = useAuthStore((s) => s.userData?.unlocked_avatars);
   const [currentAvatar, setCurrentAvatar] = useState<string | null>(null);
   const [showWelcome, setShowWelcome] = useState(true);
 
@@ -25,13 +26,19 @@ export default function PickAvatarScreen() {
 
   const renderAvatarGrid = () => {
     const rows: React.ReactNode[] = [];
-    for (let i = 0; i < avatarKeys.length; i += 3) {
-      const rowItems = avatarKeys.slice(i, i + 3);
+    const starterAvatars = ['coach', 'rookie', 'fanguy', 'fangirl'];
+    const ownedAvatars = avatarKeys.filter((key) => unlockedAvatars?.includes(key));
+    const orderedAvatars = [...new Set([...starterAvatars, ...ownedAvatars])];
+    for (let i = 0; i < orderedAvatars.length; i += 3) {
+      const rowItems = orderedAvatars.slice(i, i + 3);
       rows.push(
         <View key={i} style={styles.avatarRow}>
           {rowItems.map((key) => (
             <TouchableOpacity
               key={key}
+              accessibilityRole="button"
+              accessibilityLabel={getAvatarName(key)}
+              accessibilityState={{ selected: currentAvatar === key }}
               style={[
                 styles.selectAvatar,
                 currentAvatar === key && styles.selectAvatarSelected,
