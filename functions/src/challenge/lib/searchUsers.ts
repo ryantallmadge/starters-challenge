@@ -6,6 +6,8 @@ export async function searchUsers(
   const usersRefs = await firestore
     .collection("USERS")
     .where("display_name", ">=", displayName)
+    .where("display_name", "<=", displayName + "\uf8ff")
+    .limit(20)
     .get();
 
   return usersRefs.docs.map((doc) => {

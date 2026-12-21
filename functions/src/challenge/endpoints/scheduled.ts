@@ -1,3 +1,4 @@
+import { defineBoolean } from "firebase-functions/params";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { scoreSlate } from "../lib/scoreSlate.js";
 import { moveSlates } from "../lib/moveSlates.js";
@@ -6,6 +7,11 @@ import { updateLeaderboard } from "../lib/updateLeaderboard.js";
 import { currentTierWins } from "../lib/currentTierWins.js";
 import { fillStalePendingDrafts } from "../lib/fillStalePendingDrafts.js";
 import { createNextDaySlates, createDailyFreeSlates } from "../lib/createSlatesFromApi.js";
+
+const enableLegacySlatePublishing = defineBoolean("ENABLE_LEGACY_SLATE_PUBLISHING", {
+  default: false,
+  description: "Enable the old API-Sports slate publishers.",
+});
 
 export const runScoreLiveSlate = onSchedule(
   {
@@ -78,7 +84,7 @@ export const createNextDaySlatesScheduled = onSchedule(
     memory: "512MiB",
   },
   async () => {
-    await createNextDaySlates();
+    if (enableLegacySlatePublishing.value()) await createNextDaySlates();
   }
 );
 
@@ -90,7 +96,7 @@ export const createDailyFreeChallengeScheduled = onSchedule(
     memory: "512MiB",
   },
   async () => {
-    await createDailyFreeSlates();
+    if (enableLegacySlatePublishing.value()) await createDailyFreeSlates();
   }
 );
 

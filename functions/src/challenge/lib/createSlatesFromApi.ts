@@ -15,24 +15,20 @@ import type { SlatePlayer, SlateTier, Slate, ScoringSystem } from "../../types.j
 // Config
 // ---------------------------------------------------------------------------
 
-const API_KEY = "bb6d936c6f79326a69ec844448490f71";
 const PLAYERS_PER_TIER = 4;
 const TIERS_PER_SLATE = 6;
 const RATE_LIMIT_MS = 700;
 
 const nbaApi = axios.create({
   baseURL: "https://v2.nba.api-sports.io",
-  headers: { "x-apisports-key": API_KEY },
 });
 
 const footballApi = axios.create({
   baseURL: "https://v3.football.api-sports.io",
-  headers: { "x-apisports-key": API_KEY },
 });
 
 const americanFootballApi = axios.create({
   baseURL: "https://v1.american-football.api-sports.io",
-  headers: { "x-apisports-key": API_KEY },
 });
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -705,6 +701,12 @@ interface SportBundle {
 }
 
 async function loadBundles(dateStr: string): Promise<SportBundle[]> {
+  const apiKey = process.env.API_SPORTS_KEY?.trim();
+  if (!apiKey) throw new Error("The legacy slate publisher requires API_SPORTS_KEY.");
+  for (const client of [nbaApi, footballApi, americanFootballApi]) {
+    client.defaults.headers.common["x-apisports-key"] = apiKey;
+  }
+
   const [nbaGames, soccerGames, nflGames, ncaaGames] = await Promise.all([
     fetchNbaGames(dateStr),
     fetchSoccerGames(dateStr),

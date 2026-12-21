@@ -1,3 +1,5 @@
+import { joinSportsLabPublic } from "../../sportsLab/matchmaking.js";
+import { sportsLabName } from "../../sportsLab/slates.js";
 import { v4 as uuidv4 } from "uuid";
 import { checkUserId } from "../../utils/checkUserId.js";
 import { firestore, Collections } from "../../admin.js";
@@ -39,6 +41,7 @@ export async function joinPublicContestLogic(
   if (!slateData || (slateId && (slateData.status !== "open" || !(Date.parse(slateData.start_time) > Date.now())))) {
     return { noop: "This contest is no longer available." };
   }
+  if (slateData.source === sportsLabName && slateId) return joinSportsLabPublic(userId, slateId);
   const entryCost = slateData?.entry_cost as number | undefined;
   const singleEntry = slateData?.single_entry as boolean | undefined;
 

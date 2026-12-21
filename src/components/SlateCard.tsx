@@ -161,33 +161,25 @@ export default function SlateCard({ slate, onPress, entered }: SlateCardProps) {
             </View>
           </View>
 
-          {isDailyFree ? (
-            <View style={styles.coinRow}>
+          <View style={styles.coinRow}>
+            {slate.entry_cost ? (
+              <View style={styles.coinPill}>
+                <MaterialIcons name="toll" size={14} color="#FFD700" />
+                <Text style={styles.coinText}>{slate.entry_cost} to enter</Text>
+              </View>
+            ) : (
               <View style={[styles.coinPill, styles.dailyFreeEntryPill]}>
                 <MaterialIcons name="lock-open" size={14} color="#88FFD0" />
                 <Text style={[styles.coinText, { color: '#88FFD0' }]}>FREE ENTRY</Text>
               </View>
-              <View style={[styles.coinPill, styles.dailyFreePayoutPill]}>
+            )}
+            {(slate.payout ?? 0) > 0 && (
+              <View style={[styles.coinPill, isDailyFree ? styles.dailyFreePayoutPill : styles.coinPillPayout]}>
                 <MaterialIcons name="emoji-events" size={14} color="#FFD700" />
-                <Text style={styles.coinText}>WIN {slate.payout} COINS</Text>
+                <Text style={styles.coinText}>Win {slate.payout} coins</Text>
               </View>
-            </View>
-          ) : (slate.entry_cost || slate.payout) ? (
-            <View style={styles.coinRow}>
-              {slate.entry_cost ? (
-                <View style={styles.coinPill}>
-                  <MaterialIcons name="toll" size={14} color="#FFD700" />
-                  <Text style={styles.coinText}>{slate.entry_cost} to enter</Text>
-                </View>
-              ) : null}
-              {slate.payout ? (
-                <View style={[styles.coinPill, styles.coinPillPayout]}>
-                  <MaterialIcons name="emoji-events" size={14} color="#FFD700" />
-                  <Text style={styles.coinText}>Win {slate.payout}</Text>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
+            )}
+          </View>
 
           <View style={styles.bottomButtons}>
             <TouchableOpacity

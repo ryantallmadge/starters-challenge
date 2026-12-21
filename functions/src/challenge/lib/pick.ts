@@ -1,3 +1,5 @@
+import { pickSportsLab } from "../../sportsLab/draft.js";
+import { sportsLabName } from "../../sportsLab/slates.js";
 import { MINUTES_DRAFT_CLOCK } from "./config.js";
 import { checkUserId } from "../../utils/checkUserId.js";
 import { firestore, messaging, Collections } from "../../admin.js";
@@ -39,8 +41,8 @@ export async function pick(
 
   const draft = userContest.draft as Record<string, unknown>;
 
-  if (draft.token !== token) {
-    console.error("Invalid draft token", userId, token);
+  if (draft?.token !== token) {
+    console.error("Invalid draft token", userId);
     return { noop: "Invalid draft token" };
   }
 
@@ -50,6 +52,8 @@ export async function pick(
   const tieBreakTime = currentTime - lastPickTime;
 
   const slate = userContest.slate as Record<string, unknown>;
+  if (slate?.source === sportsLabName) return pickSportsLab(userId, resolvedContestId, pickId, token);
+  if (!slate) return { noop: "No active draft" };
   const players = slate.players as Record<string, Record<string, unknown>>;
 
   if (!players[pickId] || players[pickId].picked) {
@@ -71,7 +75,7 @@ export async function pick(
   }
 
   const picks = userContest.picks as Record<string, string> | undefined;
-  if (picks && picks[currentRound]) {
+  if (picks && picks[currentRound - 1]) {
     console.error("Pick for round already made");
     return { noop: "Pick for round already made" };
   }

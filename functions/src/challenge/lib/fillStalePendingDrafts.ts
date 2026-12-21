@@ -1,3 +1,4 @@
+import { slateIdPrefix, sportsLabName } from "../../sportsLab/slates.js";
 import { firestore, Collections } from "../../admin.js";
 import { joinContest } from "./joinContest.js";
 import { creditCoins } from "./coins.js";
@@ -36,6 +37,9 @@ export async function fillStalePendingDrafts(): Promise<void> {
 
     for (const [contestId, contest] of Object.entries(contests)) {
       if (contest.stage !== "pending") continue;
+      const slate = contest.slate as Record<string, unknown> | undefined;
+      // Sports Lab matches need a real opponent. Never assign someone else's account as a bot.
+      if (slate?.source === sportsLabName || String(contest.slate_id ?? "").startsWith(slateIdPrefix)) continue;
       if (seenContests.has(contestId)) continue;
       seenContests.add(contestId);
 

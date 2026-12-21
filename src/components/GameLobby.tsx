@@ -49,8 +49,8 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
     [slates],
   );
   const regularSlates = useMemo(
-    () => slates.filter((s) => s.slate_type !== 'daily_free'),
-    [slates],
+    () => slates.filter((s) => s.id !== dailyFreeSlate?.id),
+    [slates, dailyFreeSlate?.id],
   );
 
   const hasEnteredDailyFree = useMemo(() => {
@@ -199,7 +199,9 @@ export default function GameLobby({ onJoinSuccess }: GameLobbyProps) {
                         <MaterialIcons name="star" size={20} color={Colors.backgroundDark} />
                         <View>
                           <Text style={styles.enteredCardTitle}>{dailyFreeSlate.name}</Text>
-                          <Text style={styles.enteredCardSub}>Win {dailyFreeSlate.payout} coins</Text>
+                          <Text style={styles.enteredCardSub}>
+                            {(dailyFreeSlate.payout ?? 0) > 0 ? `Win ${dailyFreeSlate.payout} coins` : 'Free entry'}
+                          </Text>
                         </View>
                       </View>
                       <View style={styles.enteredBadge}>

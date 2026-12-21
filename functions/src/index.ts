@@ -31,3 +31,7 @@ export {
 
 // Task queue functions
 export { autoPickTaskFn as autoPickTask } from "./challenge/endpoints/autoPickTask.js";
+
+export { publishSportsLabSlatesScheduled, settleSportsLabSlatesScheduled } from "./sportsLab/scheduled.js";
+
+export { maintainSportsLabDraftsScheduled } from "./sportsLab/maintenance.js";

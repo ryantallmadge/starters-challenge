@@ -24,11 +24,13 @@ export default function History() {
 
   const renderItem = ({ item }: { item: ContestArchive }) => {
     const isWinner = item.user_won;
-    const cardGradient: [string, string] = isWinner
-      ? ['rgb(5,130,80)', 'rgb(11,152,93)']
-      : ['rgb(160,30,30)', 'rgb(200,50,50)'];
-    const resultLabel = isWinner ? 'WIN' : 'LOSS';
-    const dotColor = isWinner ? Colors.successGreenCyan : '#FF6B6B';
+    const isCanceled = item.status === 'canceled';
+    const isDraw = item.status === 'draw';
+    const cardGradient: [string, string] = isCanceled || isDraw
+      ? ['#253751', '#334C69']
+      : isWinner ? ['rgb(5,130,80)', 'rgb(11,152,93)'] : ['rgb(160,30,30)', 'rgb(200,50,50)'];
+    const resultLabel = isCanceled ? 'CANCELED' : isDraw ? 'DRAW' : isWinner ? 'WIN' : 'LOSS';
+    const dotColor = isCanceled || isDraw ? '#D4E5F5' : isWinner ? Colors.successGreenCyan : '#FF6B6B';
 
     const entryCost = item.entry_cost ?? 0;
     const payout = item.payout ?? 0;

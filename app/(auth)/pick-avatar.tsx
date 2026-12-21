@@ -16,6 +16,7 @@ import WelcomeCelebration from '../../src/components/WelcomeCelebration';
 
 export default function PickAvatarScreen() {
   const saveAvatar = useAuthStore((s) => s.saveAvatar);
+  const unlockedAvatars = useAuthStore((s) => s.userData?.unlocked_avatars);
   const [currentAvatar, setCurrentAvatar] = useState<string | null>(null);
   const [showWelcome, setShowWelcome] = useState(true);
 
@@ -26,10 +27,8 @@ export default function PickAvatarScreen() {
   const renderAvatarGrid = () => {
     const rows: React.ReactNode[] = [];
     const starterAvatars = ['coach', 'rookie', 'fanguy', 'fangirl'];
-    const orderedAvatars = [
-      ...starterAvatars,
-      ...avatarKeys.filter((key) => !starterAvatars.includes(key)),
-    ];
+    const ownedAvatars = avatarKeys.filter((key) => unlockedAvatars?.includes(key));
+    const orderedAvatars = [...new Set([...starterAvatars, ...ownedAvatars])];
     for (let i = 0; i < orderedAvatars.length; i += 3) {
       const rowItems = orderedAvatars.slice(i, i + 3);
       rows.push(
